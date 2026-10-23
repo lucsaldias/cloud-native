@@ -29,6 +29,13 @@
                         (click)="toggleSeguir()">
                         {{ estaSiguiendo() ? '- Dejar de Seguir' : '+ Seguir'}}
                     </button>
+
+                    <button
+                    class="btn-donar-perfil"
+                    (click)="donarACreador(perfilUsuario())"
+                    style="background: #f59e0b; color: #ffffff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    ☕ Donar
+                    </button>
                 }
             </div>
             <p class="usuario-handle">&#64;{{ perfilUsuario().toLowerCase() }}</p>
@@ -70,9 +77,27 @@
                     <p class="asset-desc">{{ asset.descRecurso }}</p>
                 </div>
 
-                <div class="asset-footer">
-                    <span class="asset-descargas">⬇️ {{ asset.descargas || 0 }} descargas.</span>
+                <div class="downloads-info" style="margin-top: 8px; font-size: 0.85rem; color: #a0aec0;">
+                    <span>⬇️ {{ asset.descargas || 0 }} descargas</span>
                 </div>
+
+                <div class="asset-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; gap: 8px;">
+                    <button 
+                        class="btn-descargar" 
+                        (click)="descargarRecurso(asset)"
+                        style="background: rgba(56, 94, 217, 0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+                        Descargar
+                    </button>
+                </div>
+
+                @if (!isPerfilPropio()) {
+                    <button 
+                        class="btn-donar-asset" 
+                        (click)="donarACreador(perfilUsuario(), $event)"
+                        style="background: #f59e0b; color: #ffffff; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem;">
+                        ☕ Donar
+                    </button>
+                }
 
                 @if (isPerfilPropio()) {
                     <div class="asset-actions">

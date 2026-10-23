@@ -87,9 +87,26 @@
 
             <p class="asset-desc">{{ recurso.descRecurso }}</p>
 
-            <div class="card-footer-downloads">
-              <span class="downloads-badge">⬇️ {{ recurso.descargas || 0 }} descargas</span>
+            <div class="downloads-info" style="margin-top: 8px; font-size: 0.85rem; color: #a0aec0;">
+              <span>⬇️ {{ recurso.descargas || 0 }} descargas</span>
             </div>
+            
+            <div class="card-footer-actions" style="display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px;">
+              <button
+                class="btn-download" 
+                (click)="descargarRecurso(recurso)" 
+                style="background: rgba(56, 94, 217, 0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+                Descargar
+              </button>
+
+              <button 
+                class="btn-donate" 
+                (click)="donarACreador(recurso.nombreCreador, $event)" 
+                style="background: #f59e0b; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">
+                ☕ Donar
+              </button>
+            </div>
+
           </div>
         </article>
       } @empty {
