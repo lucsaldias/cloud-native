@@ -2,6 +2,7 @@ import { Component, signal, computed, OnInit } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterLink, Router } from "@angular/router";
+import { MsalService } from "@azure/msal-angular";
 import Swal from "sweetalert2";
 
 export interface Recurso {
@@ -132,7 +133,7 @@ export class InventarioDashboard implements OnInit {
     });
   });
 
-  constructor(private router: Router) {}
+  constructor(private router: Router, private msalService: MsalService) {}
 
   ngOnInit(): void {
     this.verificarEstadoSesion();
@@ -364,10 +365,17 @@ export class InventarioDashboard implements OnInit {
   }
 
   cerrarSesion(): void {
+    const cuenta = this.msalService.instance.getActiveAccount()
+      ?? this.msalService.instance.getAllAccounts()[0];
+
     localStorage.removeItem('user');
     localStorage.removeItem('currentUser');
     this.isInvitado = true;
     this.nombreUsuario = 'Invitado';
     this.usuarioActual.set('Invitado');
+
+    if (cuenta) {
+      this.msalService.logoutRedirect({ account: cuenta }).subscribe();
+    }
   }
 }
