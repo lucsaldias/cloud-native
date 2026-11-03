@@ -21,7 +21,6 @@ public class RabbitMqConfig {
     public static final String QUEUE_NAME = "asset.queue";
     public static final String EXCHANGE_NAME = "asset.exchange";
     public static final String ROUTING_KEY = "asset.routing.key";
-
     public static final String DLQ_NAME = "asset.dlq";
     public static final String DLX_NAME = "asset.dlx";
     public static final String DLQ_ROUTING_KEY = "asset.dlq.routing.key";
@@ -65,10 +64,11 @@ public class RabbitMqConfig {
                 .with(ROUTING_KEY);
     }
 
+    // Conversor de mensajes
     @Bean
-    @SuppressWarnings("decrepitation")
+    @SuppressWarnings("deprecation")
     public MessageConverter jsonMessageConverter() {
-        ObjectMapper objectMapper = new ObjectMapper();
+        ObjectMapper objectMapper = JacksonUtils.enhancedObjectMapper();
         return new Jackson2JsonMessageConverter(objectMapper);
     }
 }
