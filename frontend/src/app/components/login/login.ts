@@ -22,20 +22,9 @@ export class Login implements OnInit, OnDestroy {
     isCargando = signal<boolean>(false);
 
     ngOnInit(): void {
-        this.msalBroadcastService.inProgress$
-            .pipe(
-                filter((status: InteractionStatus) => status === InteractionStatus.None),
-                takeUntil(this.destroy$)
-            )
-            .subscribe(() => {
-                this.isCargando.set(false);
-                const cuentas = this.msalService.instance.getAllAccounts();
-                
-                if (cuentas.length > 0) {
-                    this.msalService.instance.setActiveAccount(cuentas[0]);
-                    this.router.navigate(['/inventario-dashboard']);
-                }
-            });
+        if (this.msalService.instance.getAllAccounts().length > 0) {
+            this.router.navigate(['/inventario-dashboard']);
+        }
     }
 
     ngOnDestroy(): void {
@@ -44,12 +33,17 @@ export class Login implements OnInit, OnDestroy {
     }
 
     onSubmit(): void {
+        if (this.isCargando()) return;
+
         this.isCargando.set(true);
         this.errorMensaje.set(null);
         
-        this.msalService.loginRedirect({
-            ...loginRequest,
-            redirectUri: 'http://localhost:4200/login'
+        this.msalService.loginRedirect(loginRequest).subscribe({
+            error: (err) => {
+                console.error('Error al iniciar sesión con Microsoft:', err);
+                this.errorMensaje.set('No se pudo iniciar sesión con Microslop. Intenta de nuevo.');
+                this.isCargando.set(false);
+            }
         });
     }
 }
