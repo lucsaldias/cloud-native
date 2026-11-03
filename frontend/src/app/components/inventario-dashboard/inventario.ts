@@ -100,7 +100,7 @@ export class InventarioDashboard implements OnInit {
     {
       idRecurso: 7,
       nombreRecurso: 'aerodinamica de una empanada',
-      nombreCreador: 'arr',
+      nombreCreador: 'dross',
       descRecurso: 'empanadas',
       categRecurso: 'Scripts',
       rutaArchivo: 'https://i.redd.it/t2yvanfk0m161.jpg',
@@ -114,7 +114,17 @@ export class InventarioDashboard implements OnInit {
       categRecurso: 'Modelo 3D',
       rutaArchivo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSwfzn7SlQWnmZHzlpmyG2FCVFdErK3cDcCd1oR4KA10eY02IwsgmELWic&s=10',
       descargas: 400000
+    },
+    {
+      idRecurso: 9,
+      nombreRecurso: 'Pistola S.E.E.S',
+      nombreCreador: 'minato arisato',
+      descRecurso: 'Evoker de persona, Invoca a tu persona.',
+      categRecurso: 'Modelo 3D',
+      rutaArchivo: 'https://static.wikia.nocookie.net/megamitensei/images/1/1f/Evoker.png/revision/latest?cb=20240412175502',
+      descargas: 67000
     }
+
   ]);
 
   recursosFiltrados = computed(() => {
@@ -164,7 +174,7 @@ export class InventarioDashboard implements OnInit {
     this.categoriaSeleccionada.set(categoria);
   }
 
-  // Creación de recurso
+  // Creacion de recurso
   crearNuevoRecurso(): void {
     if (this.esInvitado()) {
       Swal.fire({
@@ -194,7 +204,7 @@ export class InventarioDashboard implements OnInit {
       return;
     }
 
-    console.log('Abrir formulario de creación de recursos');
+    console.log('Abrir formulario de creacion de recursos');
   }
 
   // Sistema de donaciones
@@ -203,7 +213,7 @@ export class InventarioDashboard implements OnInit {
 
     if (this.esInvitado()) {
       Swal.fire({
-        title: '¡Inicia Sesión o Regístrate!',
+        title: '¡Inicia Sesión o Registrate!',
         text: `Para realizar una donacion a ${creador}, necesitas iniciar sesion o registrarte.`,
         imageUrl: 'https://i.pinimg.com/474x/f3/e0/9b/f3e09b5a5f7e73c23e3a91fbb1a03451.jpg',
         imageWidth: 120,
@@ -252,7 +262,7 @@ export class InventarioDashboard implements OnInit {
     }).then((result) => {
       if (result.isConfirmed && result.value) {
         Swal.fire({
-          title: '¡Donación Exitosa!',
+          title: '¡Donacion Exitosa!',
           text: `Has donado $${result.value} USD a ${creador}. ¡Gracias por apoyar la comunidad!`,
           icon: 'success',
           background: '#151f28',
@@ -282,8 +292,8 @@ export class InventarioDashboard implements OnInit {
 
     if (this.esInvitado()) {
     Swal.fire({
-      title: '¡Inicia Sesión o Regístrate!',
-      text: `Para poder descargar "${recurso.nombreRecurso}", necesitas iniciar sesión o registrarte.`,
+      title: '¡Inicia Sesion o Registrate!',
+      text: `Para poder descargar "${recurso.nombreRecurso}", necesitas iniciar sesion o registrarte.`,
       imageUrl: 'https://i.pinimg.com/474x/f3/e0/9b/f3e09b5a5f7e73c23e3a91fbb1a03451.jpg',
       imageWidth: 120,
       imageHeight: 120,
@@ -291,7 +301,7 @@ export class InventarioDashboard implements OnInit {
       showCancelButton: true,
       confirmButtonColor: '#00d62a',
       cancelButtonColor: '#ef4444',
-      confirmButtonText: '🔑 Iniciar Sesión',
+      confirmButtonText: '🔑 Iniciar Sesion',
       cancelButtonText: 'Cancelar',
       background: '#151f28',
       color: '#ffffff',
@@ -328,8 +338,8 @@ export class InventarioDashboard implements OnInit {
 
     if (this.esInvitado()) {
       Swal.fire({
-        title: '¡Inicia Sesión o Regístrate!',
-        text: `Para poder seguir a ${nombreCreador} y estar al tanto de sus publicaciones, necesitarás iniciar sesion o registrarte`,
+        title: '¡Inicia Sesion o Registrate!',
+        text: `Para poder seguir a ${nombreCreador} y estar al tanto de sus publicaciones, necesitaras iniciar sesion o registrarte`,
         imageUrl: 'https://i.pinimg.com/474x/f3/e0/9b/f3e09b5a5f7e73c23e3a91fbb1a03451.jpg',
         imageWidth: 120,
         imageHeight: 120,
