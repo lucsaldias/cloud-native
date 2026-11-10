@@ -1,52 +1,139 @@
-version: '3.8'
+# NOTAS POR EL JOJE
+#   RabbitMQ: cluster de 3 nodos   (AMQP 5672/5673/5674, panel 15672/15673/15674)
+#   Kafka   : Zookeeper + 3 brokers (9092/9093/9094 local)
+#   Kafka-UI: panel web             (http://localhost:8090)
+#
+# Levantar:  docker compose up -d
+# Bajar:     docker compose down        (agrega -v para borrar también los datos)
 
-services: 
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: rabbitmq
+x-rabbit: &rabbit
+  image: rabbitmq:3.13-management
+  environment:
+    RABBITMQ_ERLANG_COOKIE: assetmania-cookie-secreta
+  restart: unless-stopped
+
+x-kafka: &kafka
+  image: confluentinc/cp-kafka:7.5.0
+  depends_on:
+    - zookeeper
+  restart: unless-stopped
+
+services:
+  rabbitmq1:
+    <<: *rabbit
+    container_name: rabbitmq1
+    hostname: rabbitmq1
     ports:
       - "5672:5672"
       - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
     volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - rabbitmq1_data:/var/lib/rabbitmq
+
+  rabbitmq2:
+    <<: *rabbit
+    container_name: rabbitmq2
+    hostname: rabbitmq2
+    depends_on:
+      - rabbitmq1
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - rabbitmq2_data:/var/lib/rabbitmq
+
+  rabbitmq3:
+    <<: *rabbit
+    container_name: rabbitmq3
+    hostname: rabbitmq3
+    depends_on:
+      - rabbitmq1
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - rabbitmq3_data:/var/lib/rabbitmq
 
   zookeeper:
-    image: confluentic/cp-zookeeper:7.5.0
+    image: confluentinc/cp-zookeeper:7.5.0
     container_name: assetmania-zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
-  
-  kafka:
-    image: confluentic/cp-kafka:7.5.0
-    container_name: assetmania-kafka
+    restart: unless-stopped
+
+  kafka1:
+    <<: *kafka
+    container_name: assetmania-kafka1
+    hostname: kafka1
     ports:
       - "9092:9092"
-    depends_on:
-      - zookeeper
     environment:
       KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
-      KAFKA:OFFSET_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA:TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA:TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-  
-  kafka-ui:
-    image: provectuslabs/kafka-ui:7.5.0
-    container_name: assetmania-kafka-ui
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:29092,EXTERNAL://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+  kafka2:
+    <<: *kafka
+    container_name: assetmania-kafka2
+    hostname: kafka2
     ports:
-      - "8080:8080"
+      - "9093:9093"
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:29092,EXTERNAL://localhost:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+  kafka3:
+    <<: *kafka
+    container_name: assetmania-kafka3
+    hostname: kafka3
+    ports:
+      - "9094:9094"
+    environment:
+      KAFKA_BROKER_ID: 3
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:29092,EXTERNAL://localhost:9094
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+  # Panel web. Usa el puerto 8090 porque el 8080 es del backend Spring Boot.
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: assetmania-kafka-ui
     depends_on:
-      - kafka
+      - kafka1
+      - kafka2
+      - kafka3
+    ports:
+      - "8090:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: AssetMania-Kafka-Cluster
-      KAFKA_CLUSTER_0_BOOTSTRAPSERVERS: kafka:29092
-      KAFKA_ZOOKEEPER: zookeeper:2181
-      
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:29092,kafka2:29092,kafka3:29092
+    restart: unless-stopped
+
 volumes:
-  rabbitmq_data:
+  rabbitmq1_data:
+  rabbitmq2_data:
+  rabbitmq3_data:

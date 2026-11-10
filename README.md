@@ -1,53 +1,114 @@
-  # AssetMania - Cloud Native App
+# AssetMania - Cloud Native App
 
-AssetMania es una plataforma full-stack para la gestión y catalogación de recursos de videojuegos (Modelos 3D, Texturas, VFX, Audio y Scripts). Este proyecto implementa una arquitectura orientada a la nube, integrando seguridad avanzada con Microsoft Entra ID y mensajería asíncrona mediante RabbitMQ.
+Plataforma full-stack para la gestión y catalogación de recursos de videojuegos (modelos 3D, texturas, VFX, audio y scripts).
+Autenticación con Microsoft Entra ID y mensajería asíncrona con RabbitMQ y Kafka.
 
-## Arquitectura y Tecnologías
+## Tecnologías
 
-### Frontend (Angular)
-- Framework: Angular (Standalone Components).
-- Autenticación: @azure/msal-angular y @azure/msal-browser para integración nativa con flujos OAuth2.
-- Ruteo Seguro: Implementación de MsalGuard e Interceptores HTTP para inyección de tokens JWT.
-- Diseño: Interfaz orientada a la estética gamer/developer.
+| Capa | Tecnología |
+|---|---|
+| Frontend | Angular (standalone), `@azure/msal-angular` / `@azure/msal-browser` |
+| Backend | Java 21, Spring Boot 4.1, Spring Security (OAuth2 Resource Server), Spring Data JPA |
+| Seguridad | Microsoft Entra ID (IDaaS). El backend valida el JWT en cada petición protegida |
+| Mensajería | RabbitMQ (cluster de 3 nodos) y Apache Kafka (Zookeeper + 3 brokers) |
+| Base de datos | H2 en memoria por defecto; MariaDB u otra BD en la nube mediante variables de entorno |
 
-### Backend (Spring Boot)
-- Framework: Java 17 + Spring Boot 3.x.
-- Seguridad: Spring Security con OAuth2 Resource Server para validar tokens JWT.
-- Mensajería Asíncrona (RabbitMQ): Productores y consumidores de eventos del inventario[cite: 16].
-- Persistencia: Spring Data JPA (repositorios para entidades Recurso y Usuario)[cite: 16].
+## Requisitos previos
 
-## Requisitos Previos
+- Java 21 y Maven (o el `mvnw` incluido)
+- Node.js 18+ y Angular CLI
+- Docker y Docker Compose
+- App Registration en Microsoft Entra (ver `frontend/src/app/auth-config.ts`)
 
-- Java 17 o superior y Maven.
-- Node.js (v18+) y Angular CLI.
-- RabbitMQ (Instalado localmente o mediante Docker en el puerto 5672).
-- Cuenta de Microsoft Azure con App Registration configurado (Tenant ID y Client ID).
+## Cómo ejecutarlo
 
-## Instalación y Ejecución
+### 1. Infraestructura (RabbitMQ + Kafka)
 
-### 1. Configuración del Backend (Spring Boot)
-1. Navega a la carpeta del backend en la terminal: `cd backend`
-2. Configura el archivo `src/main/resources/application.properties` con los datos de tu base de datos, las credenciales de RabbitMQ y los identificadores de Azure[cite: 16].
-3. Compila y ejecuta el proyecto: `mvn spring-boot:run`
-El servidor iniciará en http://localhost:8080.
+```bash
+docker compose up -d
+```
 
-### 2. Configuración del Frontend (Angular)
-1. Navega a la carpeta del frontend: `cd frontend`
-2. Instala las dependencias necesarias: `npm install`
-3. Configura tu Tenant ID y Client ID en el archivo `src/app/auth-config.ts`[cite: 16].
-4. Levanta el servidor de desarrollo: `ng serve`
-La aplicación estará disponible en http://localhost:4200.
+| Servicio | Acceso |
+|---|---|
+| RabbitMQ nodo 1 / 2 / 3 (AMQP) | `localhost:5672` / `5673` / `5674` |
+| RabbitMQ panel de administración | http://localhost:15672 (usuario `guest`, clave `guest`) |
+| Kafka brokers 1 / 2 / 3 | `localhost:9092` / `9093` / `9094` |
+| Kafka-UI | http://localhost:8090 |
 
-## Evaluación técnica (Modo Invitado)
+Verificar el cluster de RabbitMQ: `docker exec rabbitmq1 rabbitmqctl cluster_status`
 
-La aplicación cuenta con un flujo completo de seguridad utilizando Microsoft Entra ID. 
+Opcional, para replicar las colas entre los 3 nodos:
+`docker exec rabbitmq1 rabbitmqctl set_policy ha-all ".*" '{"ha-mode":"all"}'`
 
-IMPORTANTE: Si durante la demostración existen bloqueos de red, restricciones estrictas del navegador (como Navegación Privada que bloquea popups/redirecciones) o problemas de caché, la vista principal cuenta con un botón de "Entrar al Catálogo (Modo Invitado)". 
+### 2. Backend
 
-Este acceso de contingencia evade temporalmente el MsalGuard en el frontend, permitiendo evaluar el renderizado del catálogo, el diseño de la interfaz y la respuesta base de los controladores del backend sin depender de la conectividad externa con los servidores de Azure.
+```bash
+cd backend
+mvn spring-boot:run
+```
 
-## Flujo de RabbitMQ
+Inicia en http://localhost:8080. Al arrancar crea los topics `assetmania-events` y `assetmania-events.DLT`.
 
-La integración de mensajería asíncrona se puede observar al interactuar con los recursos del sistema. El RabbitAdminController y los servicios asociados (AssetEventPublisher y AssetEventConsumer) gestionan el envío y recepción de notificaciones desvinculadas del hilo principal de la aplicación[cite: 16].
+Base de datos en la nube (sin escribir claves en el repositorio):
 
-### Importante: Si algo falla en el back probablamente se necesite instalar y lanzar RabbitMQ, asimismo, si algo falla en el front, probablemente se necesite SweetAlert2
+```bash
+export DB_URL="jdbc:mariadb://<host>:3306/<bd>"
+export DB_USER="<usuario>"
+export DB_PASSWORD="<clave>"
+export DB_DRIVER="org.mariadb.jdbc.Driver"
+```
+
+Pruebas: `mvn test`
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+ng serve
+```
+
+Disponible en http://localhost:4200.
+
+## Seguridad de la API
+
+| Petición | Acceso |
+|---|---|
+| `GET /api/recursos/**` | Público (modo invitado) |
+| `POST/PUT/DELETE /api/recursos/**` | Requiere JWT de Entra |
+| `/api/admin/**` | Requiere JWT de Entra |
+
+El frontend agrega el token (`Authorization: Bearer ...`) automáticamente cuando hay sesión iniciada.
+
+## Mensajería
+
+### RabbitMQ
+- Exchange `asset.exchange` → cola `asset.queue` (routing key `asset.routing.key`).
+- Mensajes que fallan 3 veces se envían a `asset.dlx` → `asset.dlq` y se registran en el log (`ALERTA DLQ`).
+- Productor: `AssetEventPublisher`. Consumidores: `AssetEventConsumer`.
+
+### Kafka
+- Topic `assetmania-events` (3 particiones, 2 réplicas). Productor y consumidor en `KafkaManager`.
+- Si el consumidor falla (2 reintentos), el mensaje va al topic `assetmania-events.DLT` y se registra en el log (`ALERTA DLT`).
+- Crear, modificar o eliminar un asset publica un evento en RabbitMQ **y** en Kafka.
+
+## Administradores (requieren JWT)
+
+### RabbitMQ - `/api/admin/rabbitmq`
+
+| Método | Ruta | Acción |
+|---|---|---|
+| POST / DELETE | `/queues/{nombre}` | Crear / eliminar cola |
+| POST / DELETE | `/exchanges/{nombre}` | Crear / eliminar exchange |
+| POST / DELETE | `/bindings?cola=&exchange=&routingKey=` | Crear / eliminar binding |
+
+### Kafka - `/api/admin/kafka`
+
+| Método | Ruta | Acción |
+|---|---|---|
+| GET | `/topics` | Listar tópicos |
+| GET | `/topics/{nombre}` | Detalle (particiones, réplicas, configuración) |
+| POST | `/topics/{nombre}?particiones=3&replicas=2` | Crear tópico |
+| PUT | `/topics/{nombre}/partitions?total=6` | Aumentar particiones |
+| PUT | `/topics/{nombre}/config` | Modificar configuración (body: `{"retention.ms":"86400000"}`) |
+| DELETE | `/topics/{nombre}` | Eliminar tópico |

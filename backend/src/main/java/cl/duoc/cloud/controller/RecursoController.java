@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import cl.duoc.cloud.entity.Recurso;
+import cl.duoc.cloud.messaging.KafkaManager;
 import cl.duoc.cloud.service.AssetEventPublisher;
 import cl.duoc.cloud.service.RecursoService;
 
@@ -29,6 +30,9 @@ public class RecursoController {
     @Autowired
     private AssetEventPublisher eventPublisher;
 
+    @Autowired
+    private KafkaManager kafkaManager;
+
     @GetMapping
     public List<Recurso> obtenerRecursos() {
         return recursoService.obtenerRecursos();
@@ -38,6 +42,7 @@ public class RecursoController {
     public Recurso guardarRecurso(@RequestBody Recurso rec) {
         Recurso nuevoRecurso = recursoService.guardarRecurso(rec);
         eventPublisher.publicarEventoAsset("NUEVO_ASSET_CREADO: " + nuevoRecurso.getNombreRecurso());
+        kafkaManager.enviarEvento("NUEVO_ASSET_CREADO: " + nuevoRecurso.getNombreRecurso());
         return nuevoRecurso;
     }
 
@@ -53,6 +58,7 @@ public class RecursoController {
         return recursoService.actualizarRecurso(id, rec)
             .map(recursoActualizado -> {
                 eventPublisher.publicarEventoAsset("ASSET_ACTUALIZADO_ID: " + id);
+                kafkaManager.enviarEvento("ASSET_ACTUALIZADO_ID: " + id);
                 return ResponseEntity.ok(recursoActualizado);
             })
             .orElseGet(() -> ResponseEntity.<Recurso>notFound().build());
@@ -62,6 +68,7 @@ public class RecursoController {
     public ResponseEntity<Void> eliminarRecursoPorId(@PathVariable("id") Integer id) {
         if (recursoService.eliminarRecursoPorId(id)) {
             eventPublisher.publicarEventoAsset("ASSET_ELIMINADO_ID: " + id);
+            kafkaManager.enviarEvento("ASSET_ELIMINADO_ID: " + id);
             return ResponseEntity.ok().build();
         } else {
             return ResponseEntity.notFound().build();
